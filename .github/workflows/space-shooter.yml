@@ -15,9 +15,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - uses: czl9707/gh-space-shooter@v2
+      - uses: actions/setup-python@v5
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          output-path: assets/space-shooter.webp
-          strategy: random
-          commit-message: "Refresh space shooter"
+          python-version: "3.12"
+      - name: Install the space shooter
+        run: pip install "gh-space-shooter==2.0.5"
+      - name: Build the inverted game (white space, black stars)
+        run: python scripts/shooter.py "${{ github.repository_owner }}" --output assets/space-shooter.webp --strategy random
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit (amend the last refresh so history stays small)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/space-shooter.webp
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          if [ "$(git log -1 --format=%s)" = "Refresh space shooter" ] && [ "$(git log -1 --format=%ae)" = "41898282+github-actions[bot]@users.noreply.github.com" ]; then
+            git commit --amend --no-edit
+            git push --force-with-lease
+          else
+            git commit -m "Refresh space shooter"
+            git push
+          fi

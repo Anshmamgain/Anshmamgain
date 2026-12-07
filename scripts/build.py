@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the card SVGs for github.com/Anshmamgain.
 
-Look: a90 colours (white, near-black), Inter Black for headlines, Obel Mono for labels.
-Every card has a light and a dark copy; README.md picks one with <picture>.
+Look: white cards, near-black text, in light AND dark mode (Ansh, 7 Dec: "white to be the primary
+background and black to be the text"). Inter Black for headlines, Obel Mono for labels.
+Light and dark copies differ only in the offset shadow and hairlines, so they stay visible on GitHub's dark page.
 Fonts are subset and embedded, the photo is embedded, so each SVG renders the same everywhere.
 
 Run:  python3 scripts/build.py
@@ -17,7 +18,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 FONTS = ROOT / "scripts" / "fonts"
-PHOTO = ROOT / "scripts" / "src" / "photo-bw.jpg"
+PHOTO = ROOT / "scripts" / "src" / "photo.jpg"
 
 # ---------- copy: proof only ----------
 LABEL = "// 19 · CODING SINCE 13 · DELHI"
@@ -42,10 +43,9 @@ SMALL = [("13", "STARTED CODING"), ("15", "FIRST COMPANY"), ("25", "TEAM AT DIGI
 HEADERS = [("h-done", "// DONE"), ("h-proof", "// PROOF"), ("h-play", "// CONTRIBUTIONS, UNDER ATTACK")]
 
 THEMES = {
-    "light": {"bg": "#ffffff", "ink": "#0a0a0a", "mute": "#6e6e6e", "line": "#0a0a0a", "shadow": "#0a0a0a", "hair": "#d4d4d4"},
-    "dark": {"bg": "#0d1117", "ink": "#e6edf3", "mute": "#8b949e", "line": "#e6edf3", "shadow": "#e6edf3", "hair": "#30363d"},
+    "light": {"bg": "#ffffff", "ink": "#0a0a0a", "mute": "#6e6e6e", "line": "#0a0a0a", "shadow": "#0a0a0a", "hair": "#d4d4d4", "rule": "#d4d4d4"},
+    "dark": {"bg": "#ffffff", "ink": "#0a0a0a", "mute": "#6e6e6e", "line": "#0a0a0a", "shadow": "#8b949e", "hair": "#d4d4d4", "rule": "#3d444d"},
 }
-POSTER = {"bg": "#0a0a0a", "ink": "#ffffff", "mute": "#9a9a9a", "faint": "#ffffff"}
 W = 840
 
 
@@ -136,12 +136,13 @@ def framed(t, x, y, w, h, rx=14, sh=6):
     )
 
 
-# ---------- banner: dark poster, same in both themes ----------
-def banner():
-    p, fx = POSTER, faces()
-    H = 300
+# ---------- banner: white poster, black type ----------
+def banner(t):
+    fx = faces()
+    H = 306
+    px, py, pw, ph = 2, 2, W - 10, H - 10
     photo = base64.b64encode(PHOTO.read_bytes()).decode()
-    body = [f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="16" fill="{p["bg"]}" stroke="#2b2f36" stroke-width="1"/>']
+    body = [framed(t, px, py, pw, ph, rx=16, sh=6)]
     # drifting texture of proof, very faint
     tsize, rows = 15, 11
     tw = fx["o"].width(TEXTURE, tsize, 2)
@@ -149,53 +150,49 @@ def banner():
     tex = []
     for r in range(rows):
         dx = -(r * 97) % int(tw)
-        tex.append(f'<text x="{-dx}" y="{24 + r * 27}" font-family="AMo" font-size="{tsize}" letter-spacing="2" fill="{p["faint"]}">{line}</text>')
+        tex.append(f'<text x="{-dx}" y="{26 + r * 27}" font-family="AMo" font-size="{tsize}" letter-spacing="2" fill="{t["ink"]}">{line}</text>')
     body.append(
-        f'<clipPath id="pc"><rect width="{W}" height="{H}" rx="16"/></clipPath>'
-        f'<g clip-path="url(#pc)"><g opacity="0.035">'
+        f'<clipPath id="pc"><rect x="{px + 1}" y="{py + 1}" width="{pw - 2}" height="{ph - 2}" rx="15"/></clipPath>'
+        f'<g clip-path="url(#pc)"><g opacity="0.045">'
         f'<animateTransform attributeName="transform" type="translate" from="0 0" to="{-tw:.1f} 0" dur="60s" repeatCount="indefinite"/>'
         + "".join(tex) + "</g>"
     )
-    # marching stripe band at the bottom
+    yb = py + ph
     stripes = "".join(
-        f'<path d="M{x} {H} L{x + 12} {H - 12} L{x + 24} {H - 12} L{x + 12} {H} Z" fill="{p["ink"]}"/>' for x in range(-48, W + 48, 24)
+        f'<path d="M{x} {yb} L{x + 12} {yb - 12} L{x + 24} {yb - 12} L{x + 12} {yb} Z" fill="{t["ink"]}"/>' for x in range(-48, W + 48, 24)
     )
     body.append(
+        f'<line x1="0" y1="{yb - 12}" x2="{W}" y2="{yb - 12}" stroke="{t["ink"]}" stroke-width="2"/>'
         f'<g><animateTransform attributeName="transform" type="translate" from="0 0" to="24 0" dur="1.2s" repeatCount="indefinite"/>{stripes}</g></g>'
     )
-    # label
     fx["o"].width(LABEL, 13, 2)
     a, z = fade(0.2)
-    body.append(f'{a}<text x="44" y="56" font-family="AMo" font-size="13" letter-spacing="2" fill="{p["mute"]}">{esc(LABEL)}</text>{z}')
-    # name: fit to the left column
+    body.append(f'{a}<text x="44" y="56" font-family="AMo" font-size="13" letter-spacing="2" fill="{t["mute"]}">{esc(LABEL)}</text>{z}')
     size = 76
     while fx["x"].width(NAME, size, -2) > 530:
         size -= 1
     fx["x"].width(NAME, size, -2)
     a, z = fade(0.35, 0.7, 14)
-    body.append(f'{a}<text x="40" y="130" font-family="AMx" font-size="{size}" letter-spacing="-2" fill="{p["ink"]}">{esc(NAME)}</text>{z}')
-    # statement, line by line
-    for i, s in enumerate(STATEMENT):
+    body.append(f'{a}<text x="40" y="130" font-family="AMx" font-size="{size}" letter-spacing="-2" fill="{t["ink"]}">{esc(NAME)}</text>{z}')
+    for i, st in enumerate(STATEMENT):
         fs = 29
-        while fx["x"].width(s, fs, -0.6) > 540:
+        while fx["x"].width(st, fs, -0.6) > 540:
             fs -= 1
-        fx["x"].width(s, fs, -0.6)
+        fx["x"].width(st, fs, -0.6)
         a, z = fade(0.8 + i * 0.25, 0.6, 10)
-        body.append(f'{a}<text x="42" y="{184 + i * 38}" font-family="AMx" font-size="{fs}" letter-spacing="-0.6" fill="{p["ink"]}">{esc(s)}</text>{z}')
-    # site
+        body.append(f'{a}<text x="42" y="{184 + i * 38}" font-family="AMx" font-size="{fs}" letter-spacing="-0.6" fill="{t["ink"]}">{esc(st)}</text>{z}')
     fx["o"].width(SITE + " ↗", 13, 1)
     a, z = fade(1.4)
-    body.append(f'{a}<text x="44" y="262" font-family="AMo" font-size="13" letter-spacing="1" fill="{p["mute"]}">{esc(SITE)} ↗</text>{z}')
-    # photo: circle, white ring, slow pulse ring
-    cx, cy, r = 700, 146, 104
+    body.append(f'{a}<text x="44" y="262" font-family="AMo" font-size="13" letter-spacing="1" fill="{t["mute"]}">{esc(SITE)} ↗</text>{z}')
+    cx, cy, r = 700, 144, 104
     a, z = fade(0.5, 0.8)
     body.append(
         f'{a}<clipPath id="ph"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
         f'<image href="data:image/jpeg;base64,{photo}" x="{cx - r}" y="{cy - r}" width="{2 * r}" height="{2 * r}" clip-path="url(#ph)" preserveAspectRatio="xMidYMid slice"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{p["ink"]}" stroke-width="3"/>{z}'
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{p["ink"]}" stroke-width="1.5" opacity="0">'
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{t["ink"]}" stroke-width="3"/>{z}'
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{t["ink"]}" stroke-width="1.5" opacity="0">'
         f'<animate attributeName="r" values="{r};{r + 22}" begin="1.4s" dur="2.6s" repeatCount="indefinite"/>'
-        f'<animate attributeName="opacity" values="0.5;0" begin="1.4s" dur="2.6s" repeatCount="indefinite"/></circle>'
+        f'<animate attributeName="opacity" values="0.45;0" begin="1.4s" dur="2.6s" repeatCount="indefinite"/></circle>'
     )
     return svg(W, H, "".join(body), fx, f"{NAME}. 19, coding since 13, Delhi. Exited Digitea. Built Snowball. Now building Phoslabs.")
 
@@ -233,18 +230,20 @@ def button(t, kind, title, sub, i):
     return svg(w, h, body, fx, f"{title}: {sub}")
 
 
-# ---------- section headers ----------
+# ---------- section headers: a white tag, then a rule ----------
 def header(t, text):
     fx = faces()
-    tw = fx["x"].width(text, 26, -0.4)
-    x0 = tw + 18
+    tw = fx["x"].width(text, 22, -0.3)
+    tag_w = tw + 32
+    x0 = tag_w + 22
     body = (
-        f'<text x="2" y="38" font-family="AMx" font-size="26" letter-spacing="-0.4" fill="{t["ink"]}">{esc(text)}</text>'
-        f'<line x1="{x0:.1f}" y1="29" x2="{W - 4}" y2="29" stroke="{t["hair"]}" stroke-width="2" '
+        framed(t, 2, 6, tag_w, 40, rx=10, sh=4)
+        + f'<text x="18" y="34" font-family="AMx" font-size="22" letter-spacing="-0.3" fill="{t["ink"]}">{esc(text)}</text>'
+        + f'<line x1="{x0:.1f}" y1="27" x2="{W - 4}" y2="27" stroke="{t["rule"]}" stroke-width="2" '
         f'stroke-dasharray="{W}" stroke-dashoffset="{W}"><animate attributeName="stroke-dashoffset" from="{W}" to="0" '
         f'begin="0.2s" dur="1.2s" fill="freeze" calcMode="spline" keySplines="0.3 0 0.2 1" keyTimes="0;1"/></line>'
     )
-    return svg(W, 52, body, fx, text.replace("// ", ""))
+    return svg(W, 56, body, fx, text.replace("// ", ""))
 
 
 # ---------- company cards ----------
@@ -335,25 +334,24 @@ def proof(t):
     return svg(w, h, "".join(parts), fx, "$250K ARR at Digitea, then exited. 50M impressions at Snowball. Started coding at 13, first company at 15, team of 25 at Digitea, 3rd of 1,300 at HPE CodeWars.")
 
 
-# ---------- footer ----------
+# ---------- footer: white strip ----------
 def footer(t):
     fx = faces()
     left, right = "ANSH MAMGAIN · DELHI", "anshmamgain.com ↗"
     fx["o"].width(left, 12, 2)
     rw = fx["o"].width(right, 12, 1)
     body = (
-        f'<line x1="2" y1="14" x2="{W - 2}" y2="14" stroke="{t["hair"]}" stroke-width="1.5"/>'
-        f'<text x="2" y="44" font-family="AMo" font-size="12" letter-spacing="2" fill="{t["mute"]}">{esc(left)}</text>'
-        f'<text x="{W - 2 - rw:.1f}" y="44" font-family="AMo" font-size="12" letter-spacing="1" fill="{t["mute"]}">{esc(right)}</text>'
+        framed(t, 2, 6, W - 10, 46, rx=12, sh=4)
+        + f'<text x="22" y="35" font-family="AMo" font-size="12" letter-spacing="2" fill="{t["ink"]}">{esc(left)}</text>'
+        + f'<text x="{W - 26 - rw:.1f}" y="35" font-family="AMo" font-size="12" letter-spacing="1" fill="{t["ink"]}">{esc(right)}</text>'
     )
-    return svg(W, 56, body, fx, "Ansh Mamgain, Delhi. anshmamgain.com")
+    return svg(W, 60, body, fx, "Ansh Mamgain, Delhi. anshmamgain.com")
 
 
 def main():
     ASSETS.mkdir(exist_ok=True)
-    b = banner()
     for name, t in THEMES.items():
-        (ASSETS / f"banner-{name}.svg").write_text(b)
+        (ASSETS / f"banner-{name}.svg").write_text(banner(t))
         for i, (f, kind, title, sub) in enumerate(BUTTONS):
             (ASSETS / f"{f}-{name}.svg").write_text(button(t, kind, title, sub, i))
         for f, text in HEADERS:
