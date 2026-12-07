@@ -1,41 +1,21 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="100%" alt="Ansh Mamgain. 19, coding since 13. Exited Digitea at $250K ARR, built Snowball to 50M impressions and now building phos.engineering.">
-</picture>
+<div align="center">
 
-<br>
+<a href="https://anshmamgain.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg"><img src="assets/banner-light.svg" alt="Ansh Mamgain. 19, coding since 13, Delhi. Exited Digitea. Built Snowball. Now building Phoslabs." width="100%"></picture></a>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/proof-dark.svg">
-  <img src="assets/proof-light.svg" width="100%" alt="Digitea: $250K ARR, bootstrapped, then exited. Snowball: 50M impressions built. Phoslabs: building now, a bespoke AI studio.">
-</picture>
+<a href="https://anshmamgain.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-site-dark.svg"><img src="assets/btn-site-light.svg" alt="Site: anshmamgain.com" width="25%"></picture></a><a href="https://phos.engineering"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-phos-dark.svg"><img src="assets/btn-phos-light.svg" alt="Phoslabs: phos.engineering" width="25%"></picture></a><a href="https://x.com/AnshMamgain"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-x-dark.svg"><img src="assets/btn-x-light.svg" alt="X: @AnshMamgain" width="25%"></picture></a><a href="https://instagram.com/ansh.mamgain"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-ig-dark.svg"><img src="assets/btn-ig-light.svg" alt="Instagram: @ansh.mamgain" width="25%"></picture></a>
 
-<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-done-dark.svg"><img src="assets/h-done-light.svg" alt="Done" width="100%"></picture>
 
-| Done | Proof |
-|---|---|
-| **Digitea** | Co-founded at 15. Bootstrapped to $250K ARR with a team of 25, then exited |
-| **Snowball** | Built the LinkedIn growth system for VCs and founders to 50M impressions |
-| **[Phoslabs](https://phos.engineering)** | Building now. A bespoke AI studio that builds in-house products for $100M+ non-tech companies in Dubai and the US |
-| **HPE CodeWars** | 3rd of 1,300 teams, in 10th standard |
+<a href="https://digitea.in"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-digitea-dark.svg"><img src="assets/card-digitea-light.svg" alt="Digitea: co-founded at 15, team of 25. Exited at $250K ARR. digitea.in" width="33.33%"></picture></a><a href="https://snowballgtm.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-snowball-dark.svg"><img src="assets/card-snowball-light.svg" alt="Snowball: growth system for VCs and founders. 50M impressions. snowballgtm.com" width="33.33%"></picture></a><a href="https://phos.engineering"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-phoslabs-dark.svg"><img src="assets/card-phoslabs-light.svg" alt="Phoslabs: in-house AI products for $100M+ companies. Building now. phos.engineering" width="33.33%"></picture></a>
 
-<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-proof-dark.svg"><img src="assets/h-proof-light.svg" alt="Proof" width="100%"></picture>
 
-| Built | Proof |
-|---|---|
-| [firmloop](https://github.com/Anshmamgain/firmloop) | Describe a device, get flashable ESP32 firmware. Claude wrote the sketch in 17 s, the cloud compile took 10.8 s, and compile errors loop back until it builds |
-| Film renderer | A 15:47 film, 56,832 frames at 60 fps, rendered on AWS Lambda for $1.04. Code private |
-| Voice agent | Talk to Claude out loud and cut in mid-reply. Reply time down from 3.7 s to 1.6 s on an 8 GB laptop |
-| HOMA Poker | Live poker and Teen Patti with video for my friends. Server-side shuffle, 16 tests, thousands of simulated hands |
-| Exoskeleton | A camera reads 21 points on each hand and turns finger flex and grip into control |
-| [Milky Way RSVP](https://github.com/Anshmamgain/milkyway-launch-rsvp) | The RSVP for Masters' Union's first UG fest launch: 5 steps on a live background, ending in a ticket |
-| [Claude onboarding](https://github.com/Anshmamgain/Somil-Claude-Onboarding) | How I run my work and life on Claude, written up for a friend |
+<a href="https://anshmamgain.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proof-dark.svg"><img src="assets/proof-light.svg" alt="$250K ARR at Digitea, then exited. 50M impressions at Snowball. Started coding at 13, first company at 15, team of 25 at Digitea, 3rd of 1,300 at HPE CodeWars." width="100%"></picture></a>
 
-<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-play-dark.svg"><img src="assets/h-play-light.svg" alt="Contributions, under attack" width="100%"></picture>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/tags-dark.svg">
-  <img src="assets/tags-light.svg" width="100%" alt="Strategy, product and GTM. Python, TypeScript, Next.js, Node.js, AWS Lambda, Claude Code, WebRTC, ESP32. Meta Ads, cold email, AI content, Instagram, LinkedIn.">
-</picture>
+<a href="https://github.com/czl9707/gh-space-shooter"><img src="assets/space-shooter.webp" alt="My GitHub contribution graph as a space shooter game, rebuilt daily" width="100%"></a>
 
-[phos.engineering](https://phos.engineering) &nbsp;·&nbsp; [Instagram](https://instagram.com/ansh.mamgain) &nbsp;·&nbsp; [X](https://x.com/AnshMamgain)
+<a href="https://anshmamgain.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/footer-dark.svg"><img src="assets/footer-light.svg" alt="Ansh Mamgain, Delhi. anshmamgain.com" width="100%"></picture></a>
+
+</div>

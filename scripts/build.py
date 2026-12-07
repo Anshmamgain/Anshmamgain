@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Build the animated SVGs for github.com/Anshmamgain.
+"""Build the card SVGs for github.com/Anshmamgain.
 
-Look: the a90-style site. White page, near-black ink, Inter, Obel Mono for numbers.
-Every SVG comes in a light and a dark copy; README.md picks one with <picture>.
-Fonts are subset and embedded, so the SVGs render the same for every viewer.
+Look: a90 colours (white, near-black), Inter Black for headlines, Obel Mono for labels.
+Every card has a light and a dark copy; README.md picks one with <picture>.
+Fonts are subset and embedded, the photo is embedded, so each SVG renders the same everywhere.
 
 Run:  python3 scripts/build.py
-No network, no tokens: every number is a fixed proof point.
 """
 import base64, io
 from pathlib import Path
@@ -18,28 +17,35 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 FONTS = ROOT / "scripts" / "fonts"
-# ---------- copy (brand v3, proof only: swap here) ----------
-LINE = "Ansh Mamgain"
-SUB = [
-    [("19, coding since 13. Exited ", 0), ("Digitea", 1), (" at $250K ARR, built ", 0), ("Snowball", 1)],
-    [("to 50M impressions and now building ", 0), ("phos.engineering", 1), (".", 0)],
+PHOTO = ROOT / "scripts" / "src" / "photo-bw.jpg"
+
+# ---------- copy: proof only ----------
+LABEL = "// 19 · CODING SINCE 13 · DELHI"
+NAME = "ANSH MAMGAIN"
+STATEMENT = ["EXITED DIGITEA. BUILT SNOWBALL.", "NOW BUILDING PHOSLABS."]
+SITE = "anshmamgain.com"
+TEXTURE = "$250K ARR · 50M IMPRESSIONS · PHOS.ENGINEERING · CODING SINCE 13 · "
+
+BUTTONS = [  # (file, icon, title, sub)
+    ("btn-site", "globe", "SITE", "anshmamgain.com"),
+    ("btn-phos", "spark", "PHOSLABS", "phos.engineering"),
+    ("btn-x", "x", "X", "@AnshMamgain"),
+    ("btn-ig", "ig", "INSTAGRAM", "@ansh.mamgain"),
 ]
-TAGS = [
-    ("DO", ["Strategy", "Product", "GTM"]),
-    ("BUILD", ["Python", "TypeScript", "Next.js", "Node.js", "AWS Lambda", "Claude Code", "WebRTC", "ESP32"]),
-    ("GROW", ["Meta Ads", "Cold email", "AI content", "Instagram", "LinkedIn"]),
+CARDS = [  # (file, label, title, desc lines, result, footer, live)
+    ("card-digitea", "// MEDIA + TECH · 2022–24", "DIGITEA", ["Co-founded at 15.", "Team of 25."], "Exited at $250K ARR", "digitea.in ↗", False),
+    ("card-snowball", "// LINKEDIN GROWTH · 2024–26", "SNOWBALL", ["Growth system for", "VCs and founders."], "50M impressions", "snowballgtm.com ↗", False),
+    ("card-phoslabs", "// AI STUDIO · NOW", "PHOSLABS", ["In-house AI products for", "$100M+ companies."], "Building now", "phos.engineering ↗", True),
 ]
-# proof strip: (label, prefix, number, suffix, caption). number=None means a word, not a count.
-PROOF = [
-    ("DIGITEA", "$", 250, "K", "ARR, bootstrapped, then exited"),
-    ("SNOWBALL", "", 50, "M", "impressions built"),
-    ("PHOSLABS", "Now", None, "", "bespoke AI studio"),
-]
+BIG = [("$", 250, "K", "ARR AT DIGITEA, THEN EXITED"), ("", 50, "M", "IMPRESSIONS AT SNOWBALL")]
+SMALL = [("13", "STARTED CODING"), ("15", "FIRST COMPANY"), ("25", "TEAM AT DIGITEA"), ("3RD", "OF 1,300 · HPE CODEWARS")]
+HEADERS = [("h-done", "// DONE"), ("h-proof", "// PROOF"), ("h-play", "// CONTRIBUTIONS, UNDER ATTACK")]
 
 THEMES = {
-    "light": {"ink": "#0a0a0a", "mute": "#787878", "soft": "#585858", "line": "#d9d9d9", "pill": "#f4f4f4"},
-    "dark": {"ink": "#e6edf3", "mute": "#8b949e", "soft": "#b1bac4", "line": "#30363d", "pill": "#161b22"},
+    "light": {"bg": "#ffffff", "ink": "#0a0a0a", "mute": "#6e6e6e", "line": "#0a0a0a", "shadow": "#0a0a0a", "hair": "#d4d4d4"},
+    "dark": {"bg": "#0d1117", "ink": "#e6edf3", "mute": "#8b949e", "line": "#e6edf3", "shadow": "#e6edf3", "hair": "#30363d"},
 }
+POSTER = {"bg": "#0a0a0a", "ink": "#ffffff", "mute": "#9a9a9a", "faint": "#ffffff"}
 W = 840
 
 
@@ -56,13 +62,13 @@ class Face:
         self.hmtx = f["hmtx"]
         self.used = set()
 
-    def width(self, text, size):
+    def width(self, text, size, spacing=0.0):
         self.used.update(text)
         total = 0
         for ch in text:
             g = self.cmap.get(ord(ch))
             total += self.hmtx[g][0] if g else self.upm * 0.5
-        return total * size / self.upm
+        return total * size / self.upm + spacing * len(text)
 
     def css(self):
         opts = Options()
@@ -70,7 +76,6 @@ class Face:
         opts.layout_features = ["kern", "liga", "tnum"]
         sub = Subsetter(opts)
         sub.populate(text="".join(sorted(self.used)) + " ")
-        f = TTFont()
         buf = io.BytesIO()
         self.font.save(buf)
         buf.seek(0)
@@ -89,9 +94,9 @@ OBEL = FONTS / "obel-mono.woff2"
 
 def faces():
     return {
-        "h": Face(INTER, "AMh", {"wght": 620, "opsz": 32}),
-        "b": Face(INTER, "AMb", {"wght": 400, "opsz": 14}),
-        "m": Face(INTER, "AMm", {"wght": 520, "opsz": 14}),
+        "x": Face(INTER, "AMx", {"wght": 900, "opsz": 32}),
+        "s": Face(INTER, "AMs", {"wght": 700, "opsz": 24}),
+        "b": Face(INTER, "AMb", {"wght": 420, "opsz": 14}),
         "o": Face(OBEL, "AMo"),
     }
 
@@ -100,176 +105,264 @@ def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def svg(w, h, body, fx, title):
+def svg(w, h, body, fx, title, extra_css=""):
     styles = "".join(f.css() for f in fx.values() if f.used)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
         f'role="img" aria-label="{esc(title)}"><title>{esc(title)}</title>'
-        f"<style>{styles}</style>{body}</svg>\n"
+        f"<style>{styles}.tn{{font-feature-settings:'tnum'}}{extra_css}</style>{body}</svg>\n"
     )
 
 
-# ---------- hero: the line types itself, the sentence settles in ----------
-def hero(t):
-    fx = faces()
-    size, x0, y0 = 50, 0, 70
-    widths, acc = [], 0.0
-    for ch in LINE:
-        acc += fx["h"].width(ch, size) - 1  # letter-spacing -1
-        widths.append(round(acc, 1))
-    per = 0.07  # seconds per character
-    start = 0.35
-    n = len(LINE)
-    vals = ";".join(["0"] + [str(w) for w in widths])
-    keys = ";".join(f"{i / n:.4f}" for i in range(n + 1))
-    dur = per * n
-    caret_vals = ";".join(str(round(x0 + v + 5, 1)) for v in [0] + widths)
-    body = []
-    body.append(
-        f'<defs><clipPath id="type"><rect x="{x0}" y="0" width="0" height="100">'
-        f'<animate attributeName="width" values="{vals}" keyTimes="{keys}" calcMode="discrete" '
-        f'begin="{start}s" dur="{dur:.2f}s" fill="freeze"/></rect></clipPath></defs>'
-    )
-    body.append(
-        f'<text x="{x0}" y="{y0}" clip-path="url(#type)" font-family="AMh" font-size="{size}" '
-        f'fill="{t["ink"]}" letter-spacing="-1" style="font-kerning:none;font-feature-settings:&quot;kern&quot; 0">{esc(LINE)}</text>'
-    )
-    # caret: walks with the typing, then blinks forever
-    body.append(
-        f'<rect x="{x0 + 4}" y="{y0 - 40}" width="4" height="48" fill="{t["ink"]}">'
-        f'<animate attributeName="x" values="{caret_vals}" keyTimes="{keys}" calcMode="discrete" '
-        f'begin="{start}s" dur="{dur:.2f}s" fill="freeze"/>'
-        f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.05s" '
-        f'begin="{start + dur:.2f}s" repeatCount="indefinite"/></rect>'
-    )
-    # the sentence: two lines, names in ink, rest in grey, each line rises in
-    bsize = 23
-    t0 = start + dur + 0.15
-    for i, parts in enumerate(SUB):
-        y = 128 + i * 34
-        spans = []
-        for txt, strong in parts:
-            face = fx["m"] if strong else fx["b"]
-            face.width(txt, bsize)
-            fam = face.family
-            col = t["ink"] if strong else t["mute"]
-            spans.append(f'<tspan font-family="{fam}" fill="{col}">{esc(txt)}</tspan>')
-        b = t0 + i * 0.14
-        body.append(
-            f'<g opacity="0" transform="translate(0 8)">'
-            f'<animate attributeName="opacity" from="0" to="1" begin="{b:.2f}s" dur="0.5s" fill="freeze"/>'
-            f'<animateTransform attributeName="transform" type="translate" from="0 8" to="0 0" '
-            f'begin="{b:.2f}s" dur="0.5s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>'
-            f'<text x="{x0}" y="{y}" font-size="{bsize}">{"".join(spans)}</text></g>'
+def fade(begin, dur=0.5, dy=0):
+    """Wrap helper: a group that fades (and optionally rises) in."""
+    rise = ""
+    if dy:
+        rise = (
+            f'<animateTransform attributeName="transform" type="translate" from="0 {dy}" to="0 0" begin="{begin:.2f}s" '
+            f'dur="{dur}s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>'
         )
-    return svg(W, 190, "".join(body), fx, f"{LINE}. 19, coding since 13. Exited Digitea at $250K ARR, built Snowball to 50M impressions and now building phos.engineering.")
+    move = f' transform="translate(0 {dy})"' if dy else ""
+    start = f'<g opacity="0"{move}>'
+    anim = f'<animate attributeName="opacity" from="0" to="1" begin="{begin:.2f}s" dur="{dur}s" fill="freeze"/>{rise}'
+    return start + anim, "</g>"
 
 
-# ---------- tags: monochrome pills, dealt in one by one ----------
-def tags(t):
+def framed(t, x, y, w, h, rx=14, sh=6):
+    """Neo-brutalist frame: offset solid shadow + bordered panel."""
+    return (
+        f'<rect x="{x + sh}" y="{y + sh}" width="{w}" height="{h}" rx="{rx}" fill="{t["shadow"]}"/>'
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{t["bg"]}" stroke="{t["line"]}" stroke-width="2"/>'
+    )
+
+
+# ---------- banner: dark poster, same in both themes ----------
+def banner():
+    p, fx = POSTER, faces()
+    H = 300
+    photo = base64.b64encode(PHOTO.read_bytes()).decode()
+    body = [f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="16" fill="{p["bg"]}" stroke="#2b2f36" stroke-width="1"/>']
+    # drifting texture of proof, very faint
+    tsize, rows = 15, 11
+    tw = fx["o"].width(TEXTURE, tsize, 2)
+    line = esc(TEXTURE * 4)
+    tex = []
+    for r in range(rows):
+        dx = -(r * 97) % int(tw)
+        tex.append(f'<text x="{-dx}" y="{24 + r * 27}" font-family="AMo" font-size="{tsize}" letter-spacing="2" fill="{p["faint"]}">{line}</text>')
+    body.append(
+        f'<clipPath id="pc"><rect width="{W}" height="{H}" rx="16"/></clipPath>'
+        f'<g clip-path="url(#pc)"><g opacity="0.035">'
+        f'<animateTransform attributeName="transform" type="translate" from="0 0" to="{-tw:.1f} 0" dur="60s" repeatCount="indefinite"/>'
+        + "".join(tex) + "</g>"
+    )
+    # marching stripe band at the bottom
+    stripes = "".join(
+        f'<path d="M{x} {H} L{x + 12} {H - 12} L{x + 24} {H - 12} L{x + 12} {H} Z" fill="{p["ink"]}"/>' for x in range(-48, W + 48, 24)
+    )
+    body.append(
+        f'<g><animateTransform attributeName="transform" type="translate" from="0 0" to="24 0" dur="1.2s" repeatCount="indefinite"/>{stripes}</g></g>'
+    )
+    # label
+    fx["o"].width(LABEL, 13, 2)
+    a, z = fade(0.2)
+    body.append(f'{a}<text x="44" y="56" font-family="AMo" font-size="13" letter-spacing="2" fill="{p["mute"]}">{esc(LABEL)}</text>{z}')
+    # name: fit to the left column
+    size = 76
+    while fx["x"].width(NAME, size, -2) > 530:
+        size -= 1
+    fx["x"].width(NAME, size, -2)
+    a, z = fade(0.35, 0.7, 14)
+    body.append(f'{a}<text x="40" y="130" font-family="AMx" font-size="{size}" letter-spacing="-2" fill="{p["ink"]}">{esc(NAME)}</text>{z}')
+    # statement, line by line
+    for i, s in enumerate(STATEMENT):
+        fs = 29
+        while fx["x"].width(s, fs, -0.6) > 540:
+            fs -= 1
+        fx["x"].width(s, fs, -0.6)
+        a, z = fade(0.8 + i * 0.25, 0.6, 10)
+        body.append(f'{a}<text x="42" y="{184 + i * 38}" font-family="AMx" font-size="{fs}" letter-spacing="-0.6" fill="{p["ink"]}">{esc(s)}</text>{z}')
+    # site
+    fx["o"].width(SITE + " ↗", 13, 1)
+    a, z = fade(1.4)
+    body.append(f'{a}<text x="44" y="262" font-family="AMo" font-size="13" letter-spacing="1" fill="{p["mute"]}">{esc(SITE)} ↗</text>{z}')
+    # photo: circle, white ring, slow pulse ring
+    cx, cy, r = 700, 146, 104
+    a, z = fade(0.5, 0.8)
+    body.append(
+        f'{a}<clipPath id="ph"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
+        f'<image href="data:image/jpeg;base64,{photo}" x="{cx - r}" y="{cy - r}" width="{2 * r}" height="{2 * r}" clip-path="url(#ph)" preserveAspectRatio="xMidYMid slice"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{p["ink"]}" stroke-width="3"/>{z}'
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{p["ink"]}" stroke-width="1.5" opacity="0">'
+        f'<animate attributeName="r" values="{r};{r + 22}" begin="1.4s" dur="2.6s" repeatCount="indefinite"/>'
+        f'<animate attributeName="opacity" values="0.5;0" begin="1.4s" dur="2.6s" repeatCount="indefinite"/></circle>'
+    )
+    return svg(W, H, "".join(body), fx, f"{NAME}. 19, coding since 13, Delhi. Exited Digitea. Built Snowball. Now building Phoslabs.")
+
+
+# ---------- buttons ----------
+def icon(kind, x, y, c):
+    if kind == "globe":
+        return (f'<g fill="none" stroke="{c}" stroke-width="2"><circle cx="{x}" cy="{y}" r="10"/><ellipse cx="{x}" cy="{y}" rx="4.5" ry="10"/>'
+                f'<line x1="{x - 10}" y1="{y}" x2="{x + 10}" y2="{y}"/></g>')
+    if kind == "spark":
+        return (f'<g stroke="{c}" stroke-width="2.4" stroke-linecap="round"><line x1="{x}" y1="{y - 11}" x2="{x}" y2="{y + 11}"/>'
+                f'<line x1="{x - 11}" y1="{y}" x2="{x + 11}" y2="{y}"/><line x1="{x - 7}" y1="{y - 7}" x2="{x + 7}" y2="{y + 7}"/>'
+                f'<line x1="{x - 7}" y1="{y + 7}" x2="{x + 7}" y2="{y - 7}"/></g><circle cx="{x}" cy="{y}" r="3.5" fill="{c}"/>')
+    if kind == "x":
+        return (f'<g stroke="{c}" stroke-width="2.6" stroke-linecap="round"><line x1="{x - 9}" y1="{y - 10}" x2="{x + 9}" y2="{y + 10}"/>'
+                f'<line x1="{x + 9}" y1="{y - 10}" x2="{x - 9}" y2="{y + 10}"/></g>')
+    if kind == "ig":
+        return (f'<g fill="none" stroke="{c}" stroke-width="2"><rect x="{x - 10}" y="{y - 10}" width="20" height="20" rx="6"/>'
+                f'<circle cx="{x}" cy="{y}" r="4.6"/></g><circle cx="{x + 5.6}" cy="{y - 5.6}" r="1.4" fill="{c}"/>')
+    return ""
+
+
+def button(t, kind, title, sub, i):
     fx = faces()
-    body, y, k = [], 6, 0
-    label_w = 92
-    for label, items in TAGS:
-        fx["o"].width(label, 15)
-        body.append(
-            f'<text x="0" y="{y + 25}" font-family="AMo" font-size="15" fill="{t["mute"]}" letter-spacing="1">{label}</text>'
+    w, h = 210, 78
+    a, z = fade(0.1 + i * 0.12, 0.45, 6)
+    fx["x"].width(title, 17)
+    fx["o"].width(sub, 11)
+    body = (
+        a + framed(t, 6, 8, 190, 58, rx=29, sh=5)
+        + icon(kind, 38, 37, t["ink"])
+        + f'<text x="62" y="35" font-family="AMx" font-size="17" letter-spacing="0.4" fill="{t["ink"]}">{esc(title)}</text>'
+        + f'<text x="62" y="52" font-family="AMo" font-size="11" fill="{t["mute"]}">{esc(sub)}</text>' + z
+    )
+    return svg(w, h, body, fx, f"{title}: {sub}")
+
+
+# ---------- section headers ----------
+def header(t, text):
+    fx = faces()
+    tw = fx["x"].width(text, 26, -0.4)
+    x0 = tw + 18
+    body = (
+        f'<text x="2" y="38" font-family="AMx" font-size="26" letter-spacing="-0.4" fill="{t["ink"]}">{esc(text)}</text>'
+        f'<line x1="{x0:.1f}" y1="29" x2="{W - 4}" y2="29" stroke="{t["hair"]}" stroke-width="2" '
+        f'stroke-dasharray="{W}" stroke-dashoffset="{W}"><animate attributeName="stroke-dashoffset" from="{W}" to="0" '
+        f'begin="0.2s" dur="1.2s" fill="freeze" calcMode="spline" keySplines="0.3 0 0.2 1" keyTimes="0;1"/></line>'
+    )
+    return svg(W, 52, body, fx, text.replace("// ", ""))
+
+
+# ---------- company cards ----------
+def card(t, label, title, desc, result, footer, live, i):
+    fx = faces()
+    w, h = 280, 330
+    x0, y0, cw, ch = 8, 8, 258, 306
+    b = 0.15 + i * 0.18
+    parts = [framed(t, x0, y0, cw, ch)]
+    fx["o"].width(label, 11, 1)
+    parts.append(f'<text x="30" y="46" font-family="AMo" font-size="11" letter-spacing="1" fill="{t["mute"]}">{esc(label)}</text>')
+    if live:
+        lw = fx["o"].width(label, 11, 1)
+        parts.append(
+            f'<circle cx="{30 + lw + 10:.1f}" cy="42" r="4" fill="{t["ink"]}"><animate attributeName="opacity" values="1;0.2;1" dur="1.6s" repeatCount="indefinite"/></circle>'
         )
-        x = label_w
-        for it in items:
-            tw = fx["m"].width(it, 16)
-            pw = tw + 28
-            if x + pw > W:
-                y += 46
-                x = label_w
-            b = 0.15 + k * 0.05
-            body.append(
-                f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="{b:.2f}s" dur="0.35s" fill="freeze"/>'
-                f'<rect x="{x}" y="{y}" width="{pw:.1f}" height="36" rx="18" fill="{t["pill"]}" stroke="{t["line"]}"/>'
-                f'<text x="{x + 14}" y="{y + 24}" font-family="AMm" font-size="16" fill="{t["ink"]}">{esc(it)}</text></g>'
-            )
-            x += pw + 10
-            k += 1
-        y += 50
-    return svg(W, y, "".join(body), fx, "Strategy, product and GTM. Python, TypeScript, Next.js, Node.js, AWS Lambda, Claude Code, WebRTC, ESP32. Meta Ads, cold email, AI content.")
+    fs = 36
+    while fx["x"].width(title, fs, -1) > 220:
+        fs -= 1
+    fx["x"].width(title, fs, -1)
+    parts.append(f'<text x="28" y="96" font-family="AMx" font-size="{fs}" letter-spacing="-1" fill="{t["ink"]}">{esc(title)}</text>')
+    for k, d in enumerate(desc):
+        fx["b"].width(d, 15)
+        parts.append(f'<text x="30" y="{132 + k * 22}" font-family="AMb" font-size="15" fill="{t["mute"]}">{esc(d)}</text>')
+    parts.append(f'<line x1="30" y1="196" x2="{x0 + cw - 22}" y2="196" stroke="{t["hair"]}" stroke-width="1.5"/>')
+    rs = 21
+    while fx["s"].width(result, rs) > 214:
+        rs -= 1
+    rw = fx["s"].width(result, rs)
+    parts.append(f'<text x="30" y="234" font-family="AMs" font-size="{rs}" fill="{t["ink"]}">{esc(result)}</text>')
+    parts.append(
+        f'<line x1="30" y1="246" x2="{30 + rw:.1f}" y2="246" stroke="{t["ink"]}" stroke-width="3" stroke-dasharray="{rw:.0f}" stroke-dashoffset="{rw:.0f}">'
+        f'<animate attributeName="stroke-dashoffset" from="{rw:.0f}" to="0" begin="{b + 0.6:.2f}s" dur="0.8s" fill="freeze" calcMode="spline" keySplines="0.3 0 0.2 1" keyTimes="0;1"/></line>'
+    )
+    fx["o"].width(footer, 12)
+    parts.append(f'<text x="30" y="288" font-family="AMo" font-size="12" fill="{t["mute"]}">{esc(footer)}</text>')
+    a, z = fade(b, 0.55, 10)
+    return svg(w, h, a + "".join(parts) + z, fx, f"{title}: {' '.join(desc)} {result}. {footer.replace(' ↗', '')}")
 
 
-# ---------- proof strip: numbers count up, the hairline draws, "Now" stays live ----------
-def ease_counts(n, frames=14):
+# ---------- the proof card: giant numbers count up ----------
+def ease_counts(n, frames=16):
     out = []
-    for i in range(1, frames + 1):
-        t = i / frames
-        v = round(n * (1 - (1 - t) ** 3))
+    for k in range(1, frames + 1):
+        v = round(n * (1 - (1 - k / frames) ** 3))
         if not out or v != out[-1]:
             out.append(v)
     out[-1] = n
     return out
 
 
-def strip(t):
+def proof(t):
     fx = faces()
-    body = []
-    col = 280
-    for i, (label, pre, num, suf, cap) in enumerate(PROOF):
-        x = i * col
-        b0 = 1.45 + i * 0.3
-        fx["o"].width(label, 13)
-        fx["b"].width(cap, 17)
-        # label
-        body.append(
-            f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="{b0:.2f}s" dur="0.4s" fill="freeze"/>'
-            f'<text x="{x}" y="16" font-family="AMo" font-size="13" fill="{t["mute"]}" letter-spacing="1.5">{label}</text></g>'
+    w, h = W, 344
+    x0, y0, cw, ch = 4, 4, W - 14, h - 14
+    parts = [framed(t, x0, y0, cw, ch, rx=16, sh=7)]
+    fx["o"].width("// IN NUMBERS", 12, 2)
+    parts.append(f'<text x="34" y="44" font-family="AMo" font-size="12" letter-spacing="2" fill="{t["mute"]}">// IN NUMBERS</text>')
+    col = (cw - 40) / 2
+    for i, (pre, num, suf, cap) in enumerate(BIG):
+        x = 32 + i * col
+        b = 0.3 + i * 0.35
+        vals = ease_counts(num)
+        step = 1.1 / len(vals)
+        for k, v in enumerate(vals):
+            txt = f"{pre}{v}{suf}"
+            fx["x"].width(txt, 112, -4)
+            on = b + k * step
+            sets = f'<set attributeName="opacity" to="1" begin="{on:.3f}s"/>'
+            if k < len(vals) - 1:
+                sets += f'<set attributeName="opacity" to="0" begin="{on + step:.3f}s"/>'
+            parts.append(f'<text class="tn" x="{x}" y="150" font-family="AMx" font-size="112" letter-spacing="-4" fill="{t["ink"]}" opacity="0">{sets}{esc(txt)}</text>')
+        fx["o"].width(cap, 12, 2)
+        a, z = fade(b + 0.9)
+        parts.append(f'{a}<text x="{x + 4}" y="184" font-family="AMo" font-size="12" letter-spacing="2" fill="{t["ink"]}">{esc(cap)}</text>{z}')
+    parts.append(f'<line x1="34" y1="214" x2="{x0 + cw - 30}" y2="214" stroke="{t["hair"]}" stroke-width="1.5"/>')
+    scol = (cw - 60) / 4
+    for i, (big, cap) in enumerate(SMALL):
+        x = 34 + i * scol
+        fx["x"].width(big, 40, -1)
+        fx["o"].width(cap, 10, 1.5)
+        a, z = fade(1.6 + i * 0.12, 0.5, 6)
+        sep = f'<line x1="{x - 16:.1f}" y1="236" x2="{x - 16:.1f}" y2="304" stroke="{t["hair"]}" stroke-width="1.5"/>' if i else ""
+        parts.append(
+            f'{sep}{a}<text x="{x:.1f}" y="276" font-family="AMx" font-size="40" letter-spacing="-1" fill="{t["ink"]}">{esc(big)}</text>'
+            f'<text x="{x + 2:.1f}" y="300" font-family="AMo" font-size="10" letter-spacing="1.5" fill="{t["mute"]}">{esc(cap)}</text>{z}'
         )
-        # big number: count-up frames, or a word with a live dot
-        if num is None:
-            fx["o"].width(pre, 44)
-            wpre = fx["o"].width(pre, 44)
-            body.append(
-                f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="{b0 + 0.1:.2f}s" dur="0.5s" fill="freeze"/>'
-                f'<text x="{x}" y="66" font-family="AMo" font-size="44" fill="{t["ink"]}">{esc(pre)}</text></g>'
-            )
-            cx, cy = x + wpre + 16, 52
-            bd = b0 + 0.6
-            body.append(
-                f'<circle cx="{cx:.1f}" cy="{cy}" r="5" fill="{t["ink"]}" opacity="0">'
-                f'<animate attributeName="opacity" from="0" to="1" begin="{bd:.2f}s" dur="0.3s" fill="freeze"/></circle>'
-                f'<circle cx="{cx:.1f}" cy="{cy}" r="5" fill="none" stroke="{t["ink"]}" opacity="0">'
-                f'<animate attributeName="r" values="5;15" begin="{bd + 0.2:.2f}s" dur="1.8s" repeatCount="indefinite"/>'
-                f'<animate attributeName="opacity" values="0.7;0" begin="{bd + 0.2:.2f}s" dur="1.8s" repeatCount="indefinite"/></circle>'
-            )
-        else:
-            vals = ease_counts(num)
-            step = 0.9 / len(vals)
-            for k, v in enumerate(vals):
-                txt = f"{pre}{v}{suf}"
-                fx["o"].width(txt, 44)
-                on = b0 + 0.1 + k * step
-                sets = f'<set attributeName="opacity" to="1" begin="{on:.3f}s"/>'
-                if k < len(vals) - 1:
-                    sets += f'<set attributeName="opacity" to="0" begin="{on + step:.3f}s"/>'
-                body.append(
-                    f'<text x="{x}" y="66" font-family="AMo" font-size="44" fill="{t["ink"]}" opacity="0">{sets}{esc(txt)}</text>'
-                )
-        # caption
-        body.append(
-            f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="{b0 + 0.5:.2f}s" dur="0.5s" fill="freeze"/>'
-            f'<text x="{x}" y="96" font-family="AMb" font-size="17" fill="{t["mute"]}">{esc(cap)}</text></g>'
-        )
-    # hairline under the strip, drawn left to right
-    body.append(
-        f'<line x1="0" y1="122" x2="{W}" y2="122" stroke="{t["line"]}" stroke-dasharray="{W}" stroke-dashoffset="{W}">'
-        f'<animate attributeName="stroke-dashoffset" from="{W}" to="0" begin="1.35s" dur="1.6s" fill="freeze" '
-        f'calcMode="spline" keySplines="0.3 0 0.2 1" keyTimes="0;1"/></line>'
+    return svg(w, h, "".join(parts), fx, "$250K ARR at Digitea, then exited. 50M impressions at Snowball. Started coding at 13, first company at 15, team of 25 at Digitea, 3rd of 1,300 at HPE CodeWars.")
+
+
+# ---------- footer ----------
+def footer(t):
+    fx = faces()
+    left, right = "ANSH MAMGAIN · DELHI", "anshmamgain.com ↗"
+    fx["o"].width(left, 12, 2)
+    rw = fx["o"].width(right, 12, 1)
+    body = (
+        f'<line x1="2" y1="14" x2="{W - 2}" y2="14" stroke="{t["hair"]}" stroke-width="1.5"/>'
+        f'<text x="2" y="44" font-family="AMo" font-size="12" letter-spacing="2" fill="{t["mute"]}">{esc(left)}</text>'
+        f'<text x="{W - 2 - rw:.1f}" y="44" font-family="AMo" font-size="12" letter-spacing="1" fill="{t["mute"]}">{esc(right)}</text>'
     )
-    return svg(W, 128, "".join(body), fx, "Digitea: $250K ARR, bootstrapped, then exited. Snowball: 50M impressions built. Phoslabs: building now, a bespoke AI studio.")
+    return svg(W, 56, body, fx, "Ansh Mamgain, Delhi. anshmamgain.com")
 
 
 def main():
+    ASSETS.mkdir(exist_ok=True)
+    b = banner()
     for name, t in THEMES.items():
-        (ASSETS / f"hero-{name}.svg").write_text(hero(t))
-        (ASSETS / f"proof-{name}.svg").write_text(strip(t))
-        (ASSETS / f"tags-{name}.svg").write_text(tags(t))
-    print("built", sorted(p.name for p in ASSETS.glob("*.svg")))
+        (ASSETS / f"banner-{name}.svg").write_text(b)
+        for i, (f, kind, title, sub) in enumerate(BUTTONS):
+            (ASSETS / f"{f}-{name}.svg").write_text(button(t, kind, title, sub, i))
+        for f, text in HEADERS:
+            (ASSETS / f"{f}-{name}.svg").write_text(header(t, text))
+        for i, c in enumerate(CARDS):
+            (ASSETS / f"{c[0]}-{name}.svg").write_text(card(t, *c[1:], i))
+        (ASSETS / f"proof-{name}.svg").write_text(proof(t))
+        (ASSETS / f"footer-{name}.svg").write_text(footer(t))
+    print("built", len(list(ASSETS.glob("*.svg"))), "svgs")
 
 
 if __name__ == "__main__":
