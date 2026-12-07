@@ -1,4 +1,4 @@
-Fonts in this folder, both under the SIL Open Font License 1.1 (https://openfontlicense.org):
-- inter.woff2: Inter (Rasmus Andersson), from Google Fonts, latin subset, opsz + wght axes.
-- obel-mono.woff2: Obel Mono (Typographic Systems, https://typographic.systems/obel-mono).
-The SVGs in assets/ embed small subsets of these fonts.
+Font in this folder, under the SIL Open Font License 1.1 (https://openfontlicense.org):
+- bricolage.woff2: Bricolage Grotesque (Copyright 2022 The Bricolage Grotesque Project Authors,
+  https://github.com/ateliertriay/bricolage). It is the same file phos.engineering serves.
+The SVGs in assets/ embed small subsets of it.

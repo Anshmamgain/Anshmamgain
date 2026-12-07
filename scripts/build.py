@@ -2,7 +2,7 @@
 """Build the card SVGs for github.com/Anshmamgain.
 
 Look: white cards, near-black text, in light AND dark mode (Ansh, 7 Dec: "white to be the primary
-background and black to be the text"). Inter Black for headlines, Obel Mono for labels.
+background and black to be the text"). Font: Bricolage Grotesque, the exact file phos.engineering serves (Ansh, 7 Dec).
 Light and dark copies differ only in the offset shadow and hairlines, so they stay visible on GitHub's dark page.
 Fonts are subset and embedded, the photo is embedded, so each SVG renders the same everywhere.
 
@@ -34,9 +34,9 @@ BUTTONS = [  # (file, icon, title, sub)
     ("btn-ig", "ig", "INSTAGRAM", "@ansh.mamgain"),
 ]
 CARDS = [  # (file, label, title, desc lines, result, footer, live)
-    ("card-digitea", "// MEDIA + TECH · 2022–24", "DIGITEA", ["Co-founded at 15.", "Team of 25."], "Exited at $250K ARR", "digitea.in ↗", False),
-    ("card-snowball", "// LINKEDIN GROWTH · 2024–26", "SNOWBALL", ["Growth system for", "VCs and founders."], "50M impressions", "snowballgtm.com ↗", False),
-    ("card-phoslabs", "// AI STUDIO · NOW", "PHOSLABS", ["In-house AI products for", "$100M+ companies."], "Building now", "phos.engineering ↗", True),
+    ("card-digitea", "// MEDIA + TECH · 2022-24", "DIGITEA", ["Co-founded at 15.", "Team of 25."], "Exited at $250K ARR", "digitea.in", False),
+    ("card-snowball", "// LINKEDIN GROWTH · 2024-26", "SNOWBALL", ["Growth system for", "VCs and founders."], "50M impressions", "snowballgtm.com", False),
+    ("card-phoslabs", "// AI STUDIO · NOW", "PHOSLABS", ["In-house AI products for", "$100M+ companies."], "Building now", "phos.engineering", True),
 ]
 BIG = [("$", 250, "K", "ARR AT DIGITEA, THEN EXITED"), ("", 50, "M", "IMPRESSIONS AT SNOWBALL")]
 SMALL = [("13", "STARTED CODING"), ("15", "FIRST COMPANY"), ("25", "TEAM AT DIGITEA"), ("3RD", "OF 1,300 · HPE CODEWARS")]
@@ -47,6 +47,17 @@ THEMES = {
     "dark": {"bg": "#ffffff", "ink": "#0a0a0a", "mute": "#6e6e6e", "line": "#0a0a0a", "shadow": "#8b949e", "hair": "#d4d4d4", "rule": "#3d444d"},
 }
 W = 840
+
+
+MISSING = set()  # glyphs the phos.engineering font file lacks; build fails loudly if any are used
+
+
+def arrow(x, base, size, colour):
+    """A drawn north-east arrow (the site font has no ↗ glyph)."""
+    x0, y0 = x, base - 1
+    x1, y1 = x + size, base - 1 - size
+    return (f'<g fill="none" stroke="{colour}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'
+            f'<path d="M{x0:.1f} {y0:.1f} L{x1:.1f} {y1:.1f}"/><path d="M{x1 - size * 0.62:.1f} {y1:.1f} L{x1:.1f} {y1:.1f} L{x1:.1f} {y1 + size * 0.62:.1f}"/></g>')
 
 
 # ---------- fonts ----------
@@ -67,6 +78,8 @@ class Face:
         total = 0
         for ch in text:
             g = self.cmap.get(ord(ch))
+            if not g:
+                MISSING.add(ch)
             total += self.hmtx[g][0] if g else self.upm * 0.5
         return total * size / self.upm + spacing * len(text)
 
@@ -88,16 +101,15 @@ class Face:
         return f"@font-face{{font-family:'{self.family}';src:url(data:font/woff2;base64,{b64}) format('woff2');}}"
 
 
-INTER = FONTS / "inter.woff2"
-OBEL = FONTS / "obel-mono.woff2"
+BRIC = FONTS / "bricolage.woff2"  # the exact file phos.engineering serves
 
 
 def faces():
     return {
-        "x": Face(INTER, "AMx", {"wght": 900, "opsz": 32}),
-        "s": Face(INTER, "AMs", {"wght": 700, "opsz": 24}),
-        "b": Face(INTER, "AMb", {"wght": 420, "opsz": 14}),
-        "o": Face(OBEL, "AMo"),
+        "x": Face(BRIC, "AMx", {"wght": 600, "opsz": 96, "wdth": 100}),  # headlines (site titles use 600)
+        "s": Face(BRIC, "AMs", {"wght": 600, "opsz": 24, "wdth": 100}),  # result lines
+        "b": Face(BRIC, "AMb", {"wght": 400, "opsz": 14, "wdth": 100}),  # body
+        "o": Face(BRIC, "AMo", {"wght": 500, "opsz": 12, "wdth": 100}),  # small caps labels
     }
 
 
@@ -153,7 +165,7 @@ def banner(t):
         tex.append(f'<text x="{-dx}" y="{26 + r * 27}" font-family="AMo" font-size="{tsize}" letter-spacing="2" fill="{t["ink"]}">{line}</text>')
     body.append(
         f'<clipPath id="pc"><rect x="{px + 1}" y="{py + 1}" width="{pw - 2}" height="{ph - 2}" rx="15"/></clipPath>'
-        f'<g clip-path="url(#pc)"><g opacity="0.045">'
+        f'<g clip-path="url(#pc)"><g opacity="0.032">'
         f'<animateTransform attributeName="transform" type="translate" from="0 0" to="{-tw:.1f} 0" dur="60s" repeatCount="indefinite"/>'
         + "".join(tex) + "</g>"
     )
@@ -181,9 +193,9 @@ def banner(t):
         fx["x"].width(st, fs, -0.6)
         a, z = fade(0.8 + i * 0.25, 0.6, 10)
         body.append(f'{a}<text x="42" y="{184 + i * 38}" font-family="AMx" font-size="{fs}" letter-spacing="-0.6" fill="{t["ink"]}">{esc(st)}</text>{z}')
-    fx["o"].width(SITE + " ↗", 13, 1)
+    sw = fx["o"].width(SITE, 13, 1)
     a, z = fade(1.4)
-    body.append(f'{a}<text x="44" y="262" font-family="AMo" font-size="13" letter-spacing="1" fill="{t["mute"]}">{esc(SITE)} ↗</text>{z}')
+    body.append(f'{a}<text x="44" y="262" font-family="AMo" font-size="13" letter-spacing="1" fill="{t["mute"]}">{esc(SITE)}</text>{arrow(44 + sw + 6, 262, 9, t["mute"])}{z}')
     cx, cy, r = 700, 144, 104
     a, z = fade(0.5, 0.8)
     body.append(
@@ -278,10 +290,10 @@ def card(t, label, title, desc, result, footer, live, i):
         f'<line x1="30" y1="246" x2="{30 + rw:.1f}" y2="246" stroke="{t["ink"]}" stroke-width="3" stroke-dasharray="{rw:.0f}" stroke-dashoffset="{rw:.0f}">'
         f'<animate attributeName="stroke-dashoffset" from="{rw:.0f}" to="0" begin="{b + 0.6:.2f}s" dur="0.8s" fill="freeze" calcMode="spline" keySplines="0.3 0 0.2 1" keyTimes="0;1"/></line>'
     )
-    fx["o"].width(footer, 12)
-    parts.append(f'<text x="30" y="288" font-family="AMo" font-size="12" fill="{t["mute"]}">{esc(footer)}</text>')
+    fw = fx["o"].width(footer, 12)
+    parts.append(f'<text x="30" y="288" font-family="AMo" font-size="12" fill="{t["mute"]}">{esc(footer)}</text>{arrow(30 + fw + 6, 288, 8, t["mute"])}')
     a, z = fade(b, 0.55, 10)
-    return svg(w, h, a + "".join(parts) + z, fx, f"{title}: {' '.join(desc)} {result}. {footer.replace(' ↗', '')}")
+    return svg(w, h, a + "".join(parts) + z, fx, f"{title}: {' '.join(desc)} {result}. {footer}")
 
 
 # ---------- the proof card: giant numbers count up ----------
@@ -337,13 +349,14 @@ def proof(t):
 # ---------- footer: white strip ----------
 def footer(t):
     fx = faces()
-    left, right = "ANSH MAMGAIN · DELHI", "anshmamgain.com ↗"
+    left, right = "ANSH MAMGAIN · DELHI", "anshmamgain.com"
     fx["o"].width(left, 12, 2)
     rw = fx["o"].width(right, 12, 1)
     body = (
         framed(t, 2, 6, W - 10, 46, rx=12, sh=4)
         + f'<text x="22" y="35" font-family="AMo" font-size="12" letter-spacing="2" fill="{t["ink"]}">{esc(left)}</text>'
-        + f'<text x="{W - 26 - rw:.1f}" y="35" font-family="AMo" font-size="12" letter-spacing="1" fill="{t["ink"]}">{esc(right)}</text>'
+        + f'<text x="{W - 40 - rw:.1f}" y="35" font-family="AMo" font-size="12" letter-spacing="1" fill="{t["ink"]}">{esc(right)}</text>'
+        + arrow(W - 34, 35, 8, t["ink"])
     )
     return svg(W, 60, body, fx, "Ansh Mamgain, Delhi. anshmamgain.com")
 
@@ -360,6 +373,8 @@ def main():
             (ASSETS / f"{c[0]}-{name}.svg").write_text(card(t, *c[1:], i))
         (ASSETS / f"proof-{name}.svg").write_text(proof(t))
         (ASSETS / f"footer-{name}.svg").write_text(footer(t))
+    if MISSING:
+        raise SystemExit(f"glyphs missing from the font: {sorted(MISSING)}")
     print("built", len(list(ASSETS.glob("*.svg"))), "svgs")
 
 
